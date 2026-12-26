@@ -1,0 +1,58 @@
+"""Blackhole performance changes, applied to the source just before the APK is built."""
+import re
+
+BASE = "ZalithLauncher/src/main/java/com/movtery/zalithlauncher/"
+
+
+def sub(path, old, new):
+    with open(BASE + path, encoding="utf-8") as f:
+        text = f.read()
+    if old not in text:
+        raise SystemExit("boost.py: not found in " + path + ": " + old)
+    with open(BASE + path, "w", encoding="utf-8") as f:
+        f.write(text.replace(old, new, 1))
+
+
+# Top bar shows only the name. The "Unofficial Modified Version" notice that the
+# licence requires is on the startup screen in BlackholeHome.kt.
+sub("ui/screens/main/MainScreen.kt", r"  \u2022  Unofficial Modified Version", "")
+
+# G1GC flags on every launch. User-set collector flags are removed first,
+# because Java refuses to start with two garbage collectors.
+# -Dfml.ignoreInvalidMinecraftCertificates=true is already set by the launcher.
+FLAGS = """        listOf(
+            "-XX:+UseZGC", "-XX:+UseShenandoahGC", "-XX:+UseParallelGC", "-XX:+UseSerialGC",
+            "-XX:+UseG1GC", "-XX:-UseG1GC", "-XX:+UnlockExperimentalVMOptions",
+            "-XX:G1NewSizePercent", "-XX:G1ReservePercent",
+            "-XX:MaxGCPauseMillis", "-XX:G1HeapRegionSize"
+        ).forEach { args.purgeArg(it) }
+        args.add("-XX:+UseG1GC")
+        args.add("-XX:+UnlockExperimentalVMOptions")
+        args.add("-XX:G1NewSizePercent=20")
+        args.add("-XX:G1ReservePercent=20")
+        args.add("-XX:MaxGCPauseMillis=50")
+        // 32M regions only suit large heaps; a small heap needs smaller regions
+        args.add("-XX:G1HeapRegionSize=" + if (ramAllocation >= 4096) "32M" else "8M")
+
+"""
+LAUNCHER = "game/launch/Launcher.kt"
+MARK = "        // Some phones are not using the right number of cores, fix that\n"
+sub(LAUNCHER, MARK, FLAGS + MARK)
+
+# Free memory and raise priority on the thread that starts Java
+START = "        val exitCode = VMLauncher.launchJVM(args.toTypedArray())\n"
+PREPARE = """        runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
+        System.gc()
+        runCatching {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
+        }
+
+"""
+sub(LAUNCHER, START, PREPARE + START)
+
+# Defaults for new installs: sustained performance on, 80% resolution
+sub("setting/RendererSettings.kt",
+    'boolSetting("sustainedPerformance", false)', 'boolSetting("sustainedPerformance", true)')
+sub("setting/RendererSettings.kt",
+    'intSetting("resolutionRatio", 100, 25..300)', 'intSetting("resolutionRatio", 80, 25..300)')
+print("boost.py: done")
