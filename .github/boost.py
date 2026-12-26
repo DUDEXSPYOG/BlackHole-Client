@@ -62,4 +62,37 @@ sub(SETTINGS,
     "ColorThemeType.URBAN_ASH")
 sub(SETTINGS,
     'enumSetting("launcherDarkMode", DarkMode.FollowSystem)', 'enumSetting("launcherDarkMode", DarkMode.Enable)')
+# Home screen top bar: account name instead of the four icons
+import shutil
+shutil.copy(".github/BlackholeMods.kt", BASE + "ui/screens/content/BlackholeMods.kt")
+MAIN = "ui/screens/main/MainScreen.kt"
+sub(MAIN, "import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen\n",
+    "import com.movtery.zalithlauncher.ui.screens.content.AccountManageScreen\n"
+    "import com.movtery.zalithlauncher.ui.screens.content.BlackholeAccountChip\n"
+    "import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu\n")
+sub(MAIN, "                openFileManager = {\n",
+    """                toAccountScreen = {
+                    screenBackStackModel.mainScreen.navigateTo(
+                        screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
+                        useClassEquality = true
+                    )
+                },
+                openFileManager = {
+""")
+sub(MAIN, "    openFileManager: () -> Unit,\n",
+    "    toAccountScreen: () -> Unit,\n    openFileManager: () -> Unit,\n")
+sub(MAIN, """                IconButton(
+                    onClick = openFileManager""", """                if (inLauncherScreen) {
+                    BlackholeAccountChip(onClick = toAccountScreen)
+                } else {
+                IconButton(
+                    onClick = openFileManager""")
+sub(MAIN, """                        if (!inSettingsScreen) toSettingsScreen()
+                    },
+                )
+""", """                        if (!inSettingsScreen) toSettingsScreen()
+                    },
+                )
+                }
+""")
 print("boost.py: done")
