@@ -36,100 +36,70 @@ jobs:
         run: |
           which convert || { sudo apt-get update && sudo apt-get install -y imagemagick; }
           base64 -d > /tmp/logo.jpg <<'B64'
-          /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUS
-          FBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/wAALCAEAAQABAREA/8QAHwAAAQUBAQEB
+          /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcU
+          FhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/wAALCADAAMABAREA/8QAHwAAAQUBAQEB
           AQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1Fh
           ByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZ
           WmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXG
           x8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/APlSiiiiiiiiiiiiiiii
           iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
-          iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii
-          iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiilwf
-          Q0lFFFFFFFFFFFFFFFFFFFFFFFFFFFdF4Z8AeI/Fs6R6Xpk8itz5rKQgHrmut1bwR4O8HLt1nV5L
-          u9QZa2hP3j6cVzc3jKys5AdG0O0twON0yiQmo5fiHrEoAMWnqB2W1Ws67146m6m+tLYqOpgjEbfm
-          KpXNuiKs0DF4X6Z6qfQ+9VqKKKKKKKKKKKKKKKKKKKKKKKvaRouoa7eLZ6baS3M7fwxrnHua+jvA
-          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
-          qbHvpNvXAAH9KzpZpJ33yuzt6k0yip4LdZ9qJKFkY42vwPzrVtvDuu28gltEYOOjQTDP6Gu78N+L
-          PjHpRSLStR1FF6DzGQj8zXcWnif4wXID6/4zjsrb+KJJEMjD0wtdl4R+G83jW4Oo6o81joFsd808
-          rlXnYc4Gf4T3NZnxp/aNsNDsG8J+BtiiFfJM0Y+SMD0/z9a+ZrbWM6lLq2ol768L+YPMP3pP7zHv
-          j0qrquq3mt6hPqGoTtPdTtukkbqTVSiiiiiiiiiiiiiiiiiiiilHWnzwPbSmOQYYVHRU0F1Patug
-          mkiPqrEVt6TH4r8Qyra6cdRumY4AQtj869c8JfCjSfCATxD8RdcW1WMeakSSlpCw5C475rnfif8A
-          tEeIvHUf9mWB/snR4/kjggO1nUcfMRXkpJJyeTSUUUUUUUUUUUUUUUUUUUUUUUVeF3DdQxw3YKsn
-          CzqMtj0PqKmGjRTDdb6hbMv/AE0bYfyqeLw7CG/0rVrKIf7L7jV7Tz4T0mTzbpp9VcdIwu1K3T8a
-          NU022e10C1g06MjCuFBZR7Vw2q61qOuXTXWpXk11MxyWkbP5elUqKKKKKKKKKKKKKKKKKKKKKKKK
-          KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
-          KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
-          KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
-          KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK//9k=
+          iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiilALEBQST0Ar0bwl
+          8IPEmu2X9o3cK6VpKgs91eHYNoGSQO9Z+r33hLSXMOhWD6lMnym5umPln3C1j/8ACWaogK27wQRn
+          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
           B64
           D=ZalithLauncher/src/main/res/drawable-nodpi
           mkdir -p $D
@@ -150,254 +120,7 @@ jobs:
           google-chrome --headless --no-sandbox --dump-dom file:///tmp/bg.html | grep -o 'BHIMG[A-Za-z0-9+/=]*BHEND' | sed 's/^BHIMG//;s/BHEND$//' | base64 -d > $D/bh_home.png
           test -s $D/bh_home.png
           convert /tmp/logo.jpg -resize 340x340 -background black -gravity center -extent 432x432 $D/bh_fg.png
-          cat > ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/BlackholeHome.kt <<'KT'
-          package com.movtery.zalithlauncher.ui.screens.content
-
-          import androidx.compose.foundation.BorderStroke
-          import androidx.compose.foundation.Image
-          import androidx.compose.foundation.background
-          import androidx.compose.foundation.border
-          import androidx.compose.foundation.clickable
-          import androidx.compose.foundation.layout.Arrangement
-          import androidx.compose.foundation.layout.Box
-          import androidx.compose.foundation.layout.Column
-          import androidx.compose.foundation.layout.ColumnScope
-          import androidx.compose.foundation.layout.Row
-          import androidx.compose.foundation.layout.fillMaxHeight
-          import androidx.compose.foundation.layout.fillMaxSize
-          import androidx.compose.foundation.layout.fillMaxWidth
-          import androidx.compose.foundation.layout.height
-          import androidx.compose.foundation.layout.padding
-          import androidx.compose.foundation.layout.size
-          import androidx.compose.foundation.layout.width
-          import androidx.compose.foundation.shape.RoundedCornerShape
-          import androidx.compose.material3.Icon
-          import androidx.compose.material3.Text
-          import androidx.compose.runtime.Composable
-          import androidx.compose.runtime.getValue
-          import androidx.compose.ui.Alignment
-          import androidx.compose.ui.Modifier
-          import androidx.compose.ui.draw.clip
-          import androidx.compose.ui.graphics.Color
-          import androidx.compose.ui.layout.ContentScale
-          import androidx.compose.ui.res.painterResource
-          import androidx.compose.ui.text.font.FontWeight
-          import androidx.compose.ui.text.style.TextOverflow
-          import androidx.compose.ui.unit.dp
-          import androidx.compose.ui.unit.sp
-          import androidx.lifecycle.compose.collectAsStateWithLifecycle
-          import com.movtery.zalithlauncher.R
-          import com.movtery.zalithlauncher.game.account.AccountsManager
-          import com.movtery.zalithlauncher.game.version.installed.Version
-          import com.movtery.zalithlauncher.game.version.installed.VersionsManager
-          import com.movtery.zalithlauncher.ui.guide.GuideKeys
-          import com.movtery.zalithlauncher.ui.screens.NestedNavKey
-          import com.movtery.zalithlauncher.ui.screens.NormalNavKey
-          import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
-          import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
-
-          private val Panel = Color(0xFF15161B)
-          private val Line = Color(0xFF353842)
-          private val Grey = Color(0xFFA4A7B0)
-
-          /** Blackhole Client home screen. Added by DUDEXSPYOG's unofficial modified version. */
-          @Composable
-          fun BlackholeHome(
-              backStackViewModel: ScreenBackStackViewModel,
-              navigateToVersions: (Version) -> Unit,
-              onLaunchGame: (Version?) -> Unit,
-              onQuickPlayServer: (Version?, String) -> Unit,
-              onOpenLink: (String) -> Unit,
-              startGuideOnce: (GuideKeys.Keys) -> Unit,
-          ) {
-              val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
-              val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
-
-              val toAccounts: () -> Unit = {
-                  backStackViewModel.mainScreen.navigateTo(
-                      screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
-                      useClassEquality = true
-                  )
-              }
-              val toVersions: () -> Unit = {
-                  backStackViewModel.mainScreen.removeAndNavigateTo(
-                      remove = NestedNavKey.VersionSettings::class,
-                      screenKey = NormalNavKey.VersionsManager
-                  )
-              }
-              val toSettings: () -> Unit = {
-                  backStackViewModel.mainScreen.removeAndNavigateTo(
-                      removes = backStackViewModel.clearBeforeNavKeys,
-                      screenKey = backStackViewModel.settingsScreen
-                  )
-              }
-              val toControls: () -> Unit = {
-                  backStackViewModel.settingsScreen.navigateTo(NormalNavKey.Settings.ControlManager)
-                  toSettings()
-              }
-              val toMods: () -> Unit = {
-                  val current = version
-                  if (current == null) toVersions() else navigateToVersions(current)
-              }
-
-              Row(modifier = Modifier.fillMaxSize().background(Color(0xFF050507))) {
-                  Column(modifier = Modifier.width(72.dp).fillMaxHeight().background(Panel)) {
-                      NavItem("HOME", R.drawable.ic_home_filled, selected = true) {}
-                      NavItem("MODS", R.drawable.ic_build_filled, onClick = toMods)
-                      NavItem("CONTROLS", R.drawable.ic_videogame_asset_outlined, onClick = toControls)
-                      NavItem("SETTINGS", R.drawable.ic_settings_filled, onClick = toSettings)
-                      NavItem("ACCOUNTS", R.drawable.ic_group_filled, onClick = toAccounts)
-                  }
-
-                  Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                      Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                          Image(
-                              modifier = Modifier.fillMaxSize(),
-                              painter = painterResource(R.drawable.bh_home),
-                              contentDescription = null,
-                              contentScale = ContentScale.Crop
-                          )
-
-                          Column(modifier = Modifier.padding(start = 20.dp, top = 14.dp)) {
-                              Text("BLACKHOLE CLIENT", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                              Text("MOBILE JAVA EDITION", color = Grey, fontSize = 12.sp)
-                          }
-
-                          Row(
-                              modifier = Modifier
-                                  .align(Alignment.TopEnd)
-                                  .padding(12.dp)
-                                  .clip(RoundedCornerShape(24.dp))
-                                  .background(Panel)
-                                  .border(BorderStroke(1.dp, Line), RoundedCornerShape(24.dp))
-                                  .clickable(onClick = toAccounts)
-                                  .padding(horizontal = 12.dp, vertical = 6.dp),
-                              verticalAlignment = Alignment.CenterVertically,
-                              horizontalArrangement = Arrangement.spacedBy(8.dp)
-                          ) {
-                              val current = account
-                              if (current != null) PlayerFace(account = current, avatarSize = 24.dp)
-                              Text(current?.username ?: "Add account", color = Color.White, fontSize = 13.sp)
-                          }
-
-                          Row(
-                              modifier = Modifier
-                                  .align(Alignment.BottomStart)
-                                  .fillMaxWidth()
-                                  .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
-                              horizontalArrangement = Arrangement.spacedBy(16.dp)
-                          ) {
-                              InfoCard(
-                                  modifier = Modifier.weight(1f),
-                                  label = "PERFORMANCE",
-                                  value = "FPS SETTINGS",
-                                  detail = "RAM, renderer and resolution scale",
-                                  onClick = toSettings
-                              )
-                              InfoCard(
-                                  modifier = Modifier.weight(1f),
-                                  label = "VERSION & ENGINE",
-                                  value = version?.getVersionName() ?: "NO VERSION",
-                                  detail = version?.takeIf { it.isValid() }?.getVersionSummary() ?: "Tap to install",
-                                  onClick = toVersions
-                              )
-                          }
-                      }
-
-                      Row(
-                          modifier = Modifier
-                              .fillMaxWidth()
-                              .height(64.dp)
-                              .background(Panel)
-                              .padding(horizontal = 20.dp),
-                          verticalAlignment = Alignment.CenterVertically,
-                          horizontalArrangement = Arrangement.spacedBy(14.dp)
-                      ) {
-                          Text(
-                              modifier = Modifier.weight(1f),
-                              text = if (version == null) "Install a version to start" else "Ready to launch",
-                              color = Grey,
-                              fontSize = 13.sp
-                          )
-                          Text(
-                              modifier = Modifier
-                                  .clip(RoundedCornerShape(9.dp))
-                                  .border(BorderStroke(1.dp, Line), RoundedCornerShape(9.dp))
-                                  .clickable(onClick = toVersions)
-                                  .width(180.dp)
-                                  .padding(horizontal = 14.dp, vertical = 10.dp),
-                              text = (version?.getVersionName() ?: "Versions") + "  \u25BE",
-                              color = Color.White,
-                              fontSize = 13.sp,
-                              maxLines = 1,
-                              overflow = TextOverflow.Ellipsis
-                          )
-                          Box(
-                              modifier = Modifier
-                                  .width(150.dp)
-                                  .height(46.dp)
-                                  .clip(RoundedCornerShape(10.dp))
-                                  .background(Color(0xFFF4F6FA))
-                                  .clickable { onLaunchGame(null) },
-                              contentAlignment = Alignment.Center
-                          ) {
-                              Text("PLAY", color = Color(0xFF101014), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                          }
-                      }
-                  }
-              }
-          }
-
-          @Composable
-          private fun ColumnScope.NavItem(
-              label: String,
-              icon: Int,
-              selected: Boolean = false,
-              onClick: () -> Unit
-          ) {
-              Column(
-                  modifier = Modifier
-                      .weight(1f)
-                      .fillMaxWidth()
-                      .padding(4.dp)
-                      .clip(RoundedCornerShape(10.dp))
-                      .background(if (selected) Color(0xFF24262E) else Color.Transparent)
-                      .clickable(onClick = onClick),
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                  verticalArrangement = Arrangement.Center
-              ) {
-                  Icon(
-                      modifier = Modifier.size(22.dp),
-                      painter = painterResource(icon),
-                      contentDescription = label,
-                      tint = if (selected) Color.White else Grey
-                  )
-                  Text(label, color = if (selected) Color.White else Grey, fontSize = 9.sp, maxLines = 1)
-              }
-          }
-
-          @Composable
-          private fun InfoCard(
-              modifier: Modifier,
-              label: String,
-              value: String,
-              detail: String,
-              onClick: () -> Unit
-          ) {
-              Column(
-                  modifier = modifier
-                      .clip(RoundedCornerShape(12.dp))
-                      .background(Color(0xB820222A))
-                      .border(BorderStroke(1.dp, Color(0xFF4A4D58)), RoundedCornerShape(12.dp))
-                      .clickable(onClick = onClick)
-                      .padding(14.dp)
-              ) {
-                  Text(label, color = Grey, fontSize = 11.sp)
-                  Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                  Text(detail, color = Grey, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-              }
-          }
-          KT
+          cp .github/BlackholeHome.kt ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/
 
           python3 - <<'PY'
           def sub(path, old, new):
@@ -435,6 +158,9 @@ jobs:
               with open("ZalithLauncher/src/main/res/mipmap-anydpi-v26/%s.xml" % name, "w") as f:
                   f.write(icon)
           PY
+
+      - name: Blackhole performance changes
+        run: python3 .github/boost.py
 
       - name: Build APK
         run: |
