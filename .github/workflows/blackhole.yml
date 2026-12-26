@@ -314,4 +314,135 @@ jobs:
                           horizontalArrangement = Arrangement.spacedBy(14.dp)
                       ) {
                           Text(
-           
+                              modifier = Modifier.weight(1f),
+                              text = if (version == null) "Install a version to start" else "Ready to launch",
+                              color = Grey,
+                              fontSize = 13.sp
+                          )
+                          Text(
+                              modifier = Modifier
+                                  .clip(RoundedCornerShape(9.dp))
+                                  .border(BorderStroke(1.dp, Line), RoundedCornerShape(9.dp))
+                                  .clickable(onClick = toVersions)
+                                  .width(180.dp)
+                                  .padding(horizontal = 14.dp, vertical = 10.dp),
+                              text = (version?.getVersionName() ?: "Versions") + "  \u25BE",
+                              color = Color.White,
+                              fontSize = 13.sp,
+                              maxLines = 1,
+                              overflow = TextOverflow.Ellipsis
+                          )
+                          Box(
+                              modifier = Modifier
+                                  .width(150.dp)
+                                  .height(46.dp)
+                                  .clip(RoundedCornerShape(10.dp))
+                                  .background(Color(0xFFF4F6FA))
+                                  .clickable { onLaunchGame(null) },
+                              contentAlignment = Alignment.Center
+                          ) {
+                              Text("PLAY", color = Color(0xFF101014), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun ColumnScope.NavItem(
+              label: String,
+              icon: Int,
+              selected: Boolean = false,
+              onClick: () -> Unit
+          ) {
+              Column(
+                  modifier = Modifier
+                      .weight(1f)
+                      .fillMaxWidth()
+                      .padding(4.dp)
+                      .clip(RoundedCornerShape(10.dp))
+                      .background(if (selected) Color(0xFF24262E) else Color.Transparent)
+                      .clickable(onClick = onClick),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  verticalArrangement = Arrangement.Center
+              ) {
+                  Icon(
+                      modifier = Modifier.size(22.dp),
+                      painter = painterResource(icon),
+                      contentDescription = label,
+                      tint = if (selected) Color.White else Grey
+                  )
+                  Text(label, color = if (selected) Color.White else Grey, fontSize = 9.sp, maxLines = 1)
+              }
+          }
+
+          @Composable
+          private fun InfoCard(
+              modifier: Modifier,
+              label: String,
+              value: String,
+              detail: String,
+              onClick: () -> Unit
+          ) {
+              Column(
+                  modifier = modifier
+                      .clip(RoundedCornerShape(12.dp))
+                      .background(Color(0xB820222A))
+                      .border(BorderStroke(1.dp, Color(0xFF4A4D58)), RoundedCornerShape(12.dp))
+                      .clickable(onClick = onClick)
+                      .padding(14.dp)
+              ) {
+                  Text(label, color = Grey, fontSize = 11.sp)
+                  Text(value, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                  Text(detail, color = Grey, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+              }
+          }
+          KT
+
+          python3 - <<'PY'
+          def sub(path, old, new):
+              text = open(path, encoding="utf-8").read()
+              if old not in text:
+                  raise SystemExit("Not found in " + path + ": " + old)
+              open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
+
+          props = "ZalithLauncher/gradle.properties"
+          sub(props, "launcher_name=ZalithLauncher", "launcher_name=BlackholeLauncher")
+          sub(props, "launcher_app_name=Zalith Launcher", "launcher_app_name=Blackhole Launcher")
+          sub(props, "launcher_short_name=ZL2", "launcher_short_name=BH")
+          sub(props, "url_home=https://github.com/ZalithLauncher/ZalithLauncher2",
+                     "url_home=https://github.com/DUDEXSPYOG/BlackHole-Client")
+
+          sub("ZalithLauncher/build.gradle.kts", "applicationId = zalithPackageName",
+              'applicationId = "com.dudex.blackholelauncher"')
+
+          main = "ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt"
+          sub(main, "if (festivals.isEmpty()) {", "if (true) {")
+          sub(main, "text = BuildKeys.LAUNCHER_IDENTIFIER,",
+                    'text = "BLACKHOLE LAUNCHER  \\u2022  Unofficial Modified Version",')
+
+          sub(main, "                    LauncherScreen(\n", "                    BlackholeHome(\n")
+          sub(main, "import com.movtery.zalithlauncher.ui.androidText\n",
+                    "import com.movtery.zalithlauncher.ui.androidText\nimport com.movtery.zalithlauncher.ui.screens.content.BlackholeHome\n")
+
+          icon = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/black"/>
+              <foreground android:drawable="@drawable/bh_fg"/>
+          </adaptive-icon>
+          """
+          for name in ["ic_launcher", "ic_launcher_round"]:
+              with open("ZalithLauncher/src/main/res/mipmap-anydpi-v26/%s.xml" % name, "w") as f:
+                  f.write(icon)
+          PY
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: BlackholeLauncher
+          path: ZalithLauncher/build/outputs/apk/debug/*.apk
