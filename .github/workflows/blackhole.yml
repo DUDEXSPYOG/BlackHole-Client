@@ -1,0 +1,87 @@
+name: Blackhole Launcher
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Setup Android NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager --install "ndk;27.0.12077973"
+            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+
+      - name: Make it Blackhole Launcher
+        run: |
+          which convert || { sudo apt-get update && sudo apt-get install -y imagemagick; }
+          convert -size 432x432 xc:none \
+            -fill black -stroke white -strokewidth 12 -draw "circle 216,216 216,136" \
+            -fill none -strokewidth 10 -draw "translate 216,216 rotate -22 ellipse 0,0 150,46 0,180" \
+            /tmp/bh_fg.png
+          mkdir -p ZalithLauncher/src/main/res/drawable-nodpi
+          cp /tmp/bh_fg.png ZalithLauncher/src/main/res/drawable-nodpi/bh_fg.png
+
+          python3 - <<'PY'
+          def sub(path, old, new):
+              text = open(path, encoding="utf-8").read()
+              if old not in text:
+                  raise SystemExit("Not found in " + path + ": " + old)
+              open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
+
+          props = "ZalithLauncher/gradle.properties"
+          sub(props, "launcher_name=ZalithLauncher", "launcher_name=BlackholeLauncher")
+          sub(props, "launcher_app_name=Zalith Launcher", "launcher_app_name=Blackhole Launcher")
+          sub(props, "launcher_short_name=ZL2", "launcher_short_name=BH")
+          sub(props, "url_home=https://github.com/ZalithLauncher/ZalithLauncher2",
+                     "url_home=https://github.com/DUDEXSPYOG/BlackHole-Client")
+
+          sub("ZalithLauncher/build.gradle.kts", "applicationId = zalithPackageName",
+              'applicationId = "com.dudex.blackholelauncher"')
+
+          main = "ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt"
+          sub(main, "if (festivals.isEmpty()) {", "if (true) {")
+          sub(main, "text = BuildKeys.LAUNCHER_IDENTIFIER,",
+                    'text = "BLACKHOLE LAUNCHER  \\u2022  Unofficial Modified Version",')
+
+          icon = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/black"/>
+              <foreground android:drawable="@drawable/bh_fg"/>
+          </adaptive-icon>
+          """
+          for name in ["ic_launcher", "ic_launcher_round"]:
+              with open("ZalithLauncher/src/main/res/mipmap-anydpi-v26/%s.xml" % name, "w") as f:
+                  f.write(icon)
+          PY
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: BlackholeLauncher
+          path: ZalithLauncher/build/outputs/apk/debug/*.apk
