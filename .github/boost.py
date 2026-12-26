@@ -95,4 +95,17 @@ sub(MAIN, """                        if (!inSettingsScreen) toSettingsScreen()
                 )
                 }
 """)
+# Settings and account screens
+shutil.copy(".github/BlackholeScreens.kt", BASE + "ui/screens/content/BlackholeScreens.kt")
+
+# Blackhole logo on the opening and loading screens too
+RES = "ZalithLauncher/src/main/res/"
+splash = RES + "drawable/splash_launcher.xml"
+with open(splash, encoding="utf-8") as f:
+    xml = f.read()
+if "@drawable/ic_launcher_foreground" not in xml:
+    raise SystemExit("boost.py: splash logo not found")
+with open(splash, "w", encoding="utf-8") as f:
+    f.write(xml.replace("@drawable/ic_launcher_foreground", "@drawable/bh_fg"))
+shutil.copy(RES + "drawable-nodpi/bh_fg.png", RES + "drawable/img_launcher.png")
 print("boost.py: done")
