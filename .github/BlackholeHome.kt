@@ -1,5 +1,6 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.AccountsManager
+import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
@@ -88,16 +91,8 @@ fun BlackholeHome(
         backStackViewModel.settingsScreen.navigateTo(NormalNavKey.Settings.ControlManager)
         toSettings()
     }
-    val toMods: () -> Unit = {
-        val current = version
-        if (current == null) {
-            toVersions()
-        } else {
-            val key = NestedNavKey.VersionSettings(current)
-            key.navigateTo(NormalNavKey.Versions.ModsManager)
-            backStackViewModel.mainScreen.navigateTo(screenKey = key, useClassEquality = true)
-        }
-    }
+    var modsTab by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = modsTab) { modsTab = false }
 
     var showStartup by remember { mutableStateOf(!startupShown) }
     LaunchedEffect(Unit) {
@@ -126,14 +121,21 @@ fun BlackholeHome(
 
     Row(modifier = Modifier.fillMaxSize().background(Color(0xFF050507))) {
         Column(modifier = Modifier.width(72.dp).fillMaxHeight().background(Panel)) {
-            NavItem("HOME", R.drawable.ic_home_filled, selected = true) {}
-            NavItem("MODS", R.drawable.ic_build_filled, onClick = toMods)
+            NavItem("HOME", R.drawable.ic_home_filled, selected = !modsTab) { modsTab = false }
+            NavItem("MODS", R.drawable.ic_build_filled, selected = modsTab) { modsTab = true }
             NavItem("CONTROLS", R.drawable.ic_videogame_asset_outlined, onClick = toControls)
             NavItem("SETTINGS", R.drawable.ic_settings_filled, onClick = toSettings)
             NavItem("ACCOUNTS", R.drawable.ic_group_filled, onClick = toAccounts)
         }
 
-        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+        if (modsTab) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                BlackholeMods(
+                    version = version,
+                    onSetupVersion = { backStackViewModel.navigateToDownload() }
+                )
+            }
+        } else Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 Image(
                     modifier = Modifier.fillMaxSize(),
@@ -145,23 +147,6 @@ fun BlackholeHome(
                 Column(modifier = Modifier.padding(start = 20.dp, top = 14.dp)) {
                     Text("BLACKHOLE CLIENT", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("MOBILE JAVA EDITION", color = Grey, fontSize = 12.sp)
-                }
-
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Panel)
-                        .border(BorderStroke(1.dp, Line), RoundedCornerShape(24.dp))
-                        .clickable(onClick = toAccounts)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val current = account
-                    if (current != null) PlayerFace(account = current, avatarSize = 24.dp)
-                    Text(current?.username ?: "Add account", color = Color.White, fontSize = 13.sp)
                 }
 
                 Row(
@@ -229,6 +214,26 @@ fun BlackholeHome(
                 }
             }
         }
+    }
+}
+
+/** Account name shown at the right of the top bar on the home screen */
+@Composable
+fun BlackholeAccountChip(onClick: () -> Unit) {
+    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Panel)
+            .border(BorderStroke(1.dp, Line), RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        val current: Account? = account
+        if (current != null) PlayerFace(account = current, avatarSize = 22.dp)
+        Text(current?.username ?: "Add account", color = Color.White, fontSize = 13.sp)
     }
 }
 
