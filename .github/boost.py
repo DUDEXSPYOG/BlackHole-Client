@@ -55,4 +55,11 @@ sub("setting/RendererSettings.kt",
     'boolSetting("sustainedPerformance", false)', 'boolSetting("sustainedPerformance", true)')
 sub("setting/RendererSettings.kt",
     'intSetting("resolutionRatio", 100, 25..300)', 'intSetting("resolutionRatio", 80, 25..300)')
+# Black and grey theme by default, instead of the phone's wallpaper colours
+SETTINGS = "setting/LauncherSettings.kt"
+sub(SETTINGS,
+    "if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ColorThemeType.DYNAMIC\n        else ColorThemeType.EMBERMIRE",
+    "ColorThemeType.URBAN_ASH")
+sub(SETTINGS,
+    'enumSetting("launcherDarkMode", DarkMode.FollowSystem)', 'enumSetting("launcherDarkMode", DarkMode.Enable)')
 print("boost.py: done")
