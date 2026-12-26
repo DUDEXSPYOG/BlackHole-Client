@@ -91,8 +91,8 @@ fun BlackholeHome(
         backStackViewModel.settingsScreen.navigateTo(NormalNavKey.Settings.ControlManager)
         toSettings()
     }
-    var modsTab by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = modsTab) { modsTab = false }
+    var page by rememberSaveable { mutableStateOf("HOME") }
+    BackHandler(enabled = page != "HOME") { page = "HOME" }
 
     var showStartup by remember { mutableStateOf(!startupShown) }
     LaunchedEffect(Unit) {
@@ -121,19 +121,23 @@ fun BlackholeHome(
 
     Row(modifier = Modifier.fillMaxSize().background(Color(0xFF050507))) {
         Column(modifier = Modifier.width(72.dp).fillMaxHeight().background(Panel)) {
-            NavItem("HOME", R.drawable.ic_home_filled, selected = !modsTab) { modsTab = false }
-            NavItem("MODS", R.drawable.ic_build_filled, selected = modsTab) { modsTab = true }
+            NavItem("HOME", R.drawable.ic_home_filled, selected = page == "HOME") { page = "HOME" }
+            NavItem("MODS", R.drawable.ic_build_filled, selected = page == "MODS") { page = "MODS" }
             NavItem("CONTROLS", R.drawable.ic_videogame_asset_outlined, onClick = toControls)
-            NavItem("SETTINGS", R.drawable.ic_settings_filled, onClick = toSettings)
-            NavItem("ACCOUNTS", R.drawable.ic_group_filled, onClick = toAccounts)
+            NavItem("SETTINGS", R.drawable.ic_settings_filled, selected = page == "SETTINGS") { page = "SETTINGS" }
+            NavItem("ACCOUNTS", R.drawable.ic_group_filled, selected = page == "ACCOUNTS") { page = "ACCOUNTS" }
         }
 
-        if (modsTab) {
+        if (page != "HOME") {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                BlackholeMods(
-                    version = version,
-                    onSetupVersion = { backStackViewModel.navigateToDownload() }
-                )
+                when (page) {
+                    "MODS" -> BlackholeMods(
+                        version = version,
+                        onSetupVersion = { backStackViewModel.navigateToDownload() }
+                    )
+                    "SETTINGS" -> BlackholeSettings(version, onEditControls = toControls, onMore = toSettings)
+                    else -> BlackholeAccounts(onManage = toAccounts)
+                }
             }
         } else Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -161,7 +165,7 @@ fun BlackholeHome(
                         label = "PERFORMANCE",
                         value = "FPS SETTINGS",
                         detail = "RAM, renderer and resolution scale",
-                        onClick = toSettings
+                        onClick = { page = "SETTINGS" }
                     )
                     InfoCard(
                         modifier = Modifier.weight(1f),
