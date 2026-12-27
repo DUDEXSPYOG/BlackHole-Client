@@ -80,7 +80,7 @@ fun BlackholeHome(
         )
     }
     val toSettings: () -> Unit = {
-        backStackViewModel.mainScreen.removeAndNavigateTo(
+     backStackViewModel.mainScreen.removeAndNavigateTo(
             removes = backStackViewModel.clearBeforeNavKeys,
             screenKey = backStackViewModel.settingsScreen
         )
@@ -139,7 +139,6 @@ fun BlackholeHome(
                 ) {
                     Text("BLACKHOLE CLIENT", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("MOBILE JAVA EDITION", color = Grey, fontSize = 12.sp)
-                    Text("Unofficial Modified Version", color = Grey, fontSize = 10.sp)
                     ProfileBanner()
                 }
 
