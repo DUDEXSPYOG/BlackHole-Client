@@ -35,16 +35,20 @@ LAUNCHER = "game/launch/Launcher.kt"
 MARK = "        // Some phones are not using the right number of cores, fix that\n"
 sub(LAUNCHER, MARK, FLAGS + MARK)
 
-# Free memory and raise priority on the thread that starts Java
+# Raise priority on the thread that starts Java. Clearing caches and running
+# the garbage collector here only made PLAY slower, so that is gone.
 START = "        val exitCode = VMLauncher.launchJVM(args.toTypedArray())\n"
-PREPARE = """        runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
-        System.gc()
-        runCatching {
+PREPARE = """        runCatching {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY)
         }
 
 """
 sub(LAUNCHER, START, PREPARE + START)
+
+# Start faster: do not verify every game file on each PLAY. It can be switched
+# back on in the game options if files ever get damaged.
+sub("setting/GameSettings.kt",
+    'boolSetting("skipGameIntegrityCheck", false)', 'boolSetting("skipGameIntegrityCheck", true)')
 
 # Defaults for new installs: sustained performance on, 80% resolution
 sub("setting/RendererSettings.kt",
