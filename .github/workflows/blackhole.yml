@@ -142,7 +142,7 @@ jobs:
           main = "ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt"
           sub(main, "if (festivals.isEmpty()) {", "if (true) {")
           sub(main, "text = BuildKeys.LAUNCHER_IDENTIFIER,",
-                    'text = "BLACKHOLE LAUNCHER  \\u2022  Unofficial Modified Version",')
+                    'text = "BLACKHOLE LAUNCHER  
 
           sub(main, "                    LauncherScreen(\n", "                    BlackholeHome(\n")
           sub(main, "import com.movtery.zalithlauncher.ui.androidText\n",
