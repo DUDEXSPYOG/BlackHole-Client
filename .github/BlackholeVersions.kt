@@ -35,6 +35,7 @@ import com.movtery.zalithlauncher.game.addons.modloader.forgelike.forge.ForgeVer
 import com.movtery.zalithlauncher.game.addons.modloader.optifine.OptiFineVersions
 import com.movtery.zalithlauncher.game.download.game.GameDownloadInfo
 import com.movtery.zalithlauncher.game.download.game.GameInstaller
+import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.game.versioninfo.MinecraftVersions
 import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialog
@@ -126,7 +127,8 @@ private val loaders = listOf(
 
 /** Version, then mod loader, then loader version */
 @Composable
-fun BlackholeVersionDialog(onClose: () -> Unit) {
+fun BlackholeVersionDialog(onSettings: ((Version) -> Unit)? = null, onClose: () -> Unit) {
+  var toDelete by remember { mutableStateOf<Version?>(null) }
   val context = LocalContext.current
   var step by remember { mutableIntStateOf(1) }
   var minecraft by remember { mutableStateOf("") }
@@ -181,6 +183,23 @@ fun BlackholeVersionDialog(onClose: () -> Unit) {
     if (VersionsManager.isVersionExists(name)) VersionsManager.saveCurrentVersion(name)
     else BlackholeInstall.start(context, build.info(name))
     onClose()
+  }
+
+  val version = toDelete
+  if (version != null) {
+    Dialog(onDismissRequest = { toDelete = null }) {
+      Column(Modifier.clip(RoundedCornerShape(14.dp)).background(VPanel).padding(18.dp)) {
+        Text("Delete ${version.getVersionName()} and its files?", color = Color.White, fontSize = 14.sp)
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          VButton("CANCEL", false) { toDelete = null }
+          VButton("DELETE", true) {
+            VersionsManager.deleteVersion(version)
+            toDelete = null
+          }
+        }
+      }
+    }
+    return
   }
 
   Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -242,13 +261,23 @@ fun BlackholeVersionDialog(onClose: () -> Unit) {
             }
           }
           if (tab == "Installed") {
-            val list = installed.filter { it.isValid() && it.getVersionName().contains(query, true) }
+            val list = installed.filter { it.getVersionName().contains(query, true) }
             if (list.isEmpty()) Text("No installed versions yet.", color = VGrey, fontSize = 12.sp)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
               items(list) { version ->
-                VersionRow(version.getVersionName(), version.getVersionSummary()) {
-                  VersionsManager.saveCurrentVersion(version.getVersionName())
-                  onClose()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                  Column(Modifier.weight(1f)) {
+                    Text(version.getVersionName(), color = Color.White, fontSize = 13.sp)
+                    Text(if (version.isValid()) version.getVersionSummary() else "Broken", color = VGrey, fontSize = 10.sp)
+                  }
+                  if (version.isValid()) {
+                    VButton("SELECT", true) {
+                      VersionsManager.saveCurrentVersion(version.getVersionName())
+                      onClose()
+                    }
+                    if (onSettings != null) VButton("SETTINGS", false) { onSettings(version) }
+                  }
+                  VButton("DELETE", false) { toDelete = version }
                 }
               }
             }
