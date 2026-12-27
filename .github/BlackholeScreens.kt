@@ -38,6 +38,7 @@ import com.movtery.zalithlauncher.setting.ControlSettings
 import com.movtery.zalithlauncher.setting.GameSettings
 import com.movtery.zalithlauncher.setting.GameUiSettings
 import com.movtery.zalithlauncher.setting.RendererSettings
+import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings
 import kotlinx.coroutines.Dispatchers
@@ -48,61 +49,111 @@ import java.io.File
 private val SCard = Color(0xE61D1F27)
 private val SLine = Color(0xFF353842)
 private val SGrey = Color(0xFFA4A7B0)
-private val SWhite = Color(0xFFF4F6FA)
+private val SWhite: Color get() = BlackholeAccent.color
 private val SDark = Color(0xFF101014)
 
 /** Blackhole settings and accounts screens. Added by DUDEXSPYOG's unofficial modified version. */
 @Composable
-fun BlackholeSettings(version: Version?, onEditControls: () -> Unit, onMore: () -> Unit) {
+fun BlackholeSettings(version: Version?, onOpen: (NormalNavKey.Settings) -> Unit) {
   val context = LocalContext.current
   val max = remember { getMaxMemoryForSettings(context).coerceAtLeast(512) }
   val renderers = remember { Renderers.getRenderers() }
   val selected = RendererSettings.renderer.state
-  Page(
-    title = "SETTINGS",
-    subtitle = "Changes are saved automatically",
-    tabs = emptyList(),
-    tab = "",
-    onTab = {}
-  ) {
-    BoostCard(version)
-    SliderCard(
-      "Resolution", "Lower gives more FPS",
-      RendererSettings.resolutionRatio.state, 25, 100, "%",
-      { RendererSettings.resolutionRatio.updateState(it) },
-      { RendererSettings.resolutionRatio.save() }
-    )
-    SliderCard(
-      "Memory (RAM)", "Too much can make Android close the game",
-      GameSettings.ramAllocation.state ?: 1024, 256, max, " MB",
-      { GameSettings.ramAllocation.updateState(it) },
-      { GameSettings.ramAllocation.save() }
-    )
-    Card("Graphics renderer", "Change it if the game crashes or is slow") {
-      Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        renderers.forEach { renderer ->
-          val id = renderer.getUniqueIdentifier()
-          Pill(renderer.getRendererName(), id == selected) { RendererSettings.renderer.save(id) }
+  val options = remember(version) { version?.let { File(it.getGameDir(), "options.txt") } }
+  var cap by remember(version) { mutableStateOf(readOption(options, "maxFps") ?: "120") }
+  var vsync by remember(version) { mutableStateOf(readOption(options, "enableVsync") != "false") }
+
+  Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp)) {
+    Text("SETTINGS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    Row(
+      modifier = Modifier.padding(top = 6.dp).verticalScroll(rememberScrollState()),
+      horizontalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        BoostCard(version)
+        Card("Renderer", "Graphics engine") {
+          Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            renderers.forEach { renderer ->
+              val id = renderer.getUniqueIdentifier()
+              Pill(renderer.getRendererName(), id == selected) { RendererSettings.renderer.save(id) }
+            }
+          }
+        }
+        Toggle("Show FPS", "Counter in game", GameUiSettings.showFPS.state) { GameUiSettings.showFPS.save(it) }
+        Toggle("Gyroscope aim", "Turn phone to look", ControlSettings.gyroscopeControl.state) {
+          ControlSettings.gyroscopeControl.save(it)
+        }
+        AccentCard()
+      }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        SliderCard(
+          "Resolution", "Lower gives more FPS",
+          RendererSettings.resolutionRatio.state, 25, 100, "%",
+          { RendererSettings.resolutionRatio.updateState(it) },
+          { RendererSettings.resolutionRatio.save() }
+        )
+        Card("FPS limit", if (options == null) "Install a version first" else "Frame rate") {
+          Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            listOf("60" to "60", "120" to "120", "Unlimited" to "260").forEach { (label, value) ->
+              Pill(label, cap == value) {
+                options?.let { writeOption(it, "maxFps", value) }
+                cap = value
+              }
+            }
+          }
+        }
+        Toggle("Show memory", "RAM use in game", GameUiSettings.showMemory.state) { GameUiSettings.showMemory.save(it) }
+        SliderCard(
+          "Button opacity", "On-screen buttons",
+          GameUiSettings.controlsOpacity.state, 0, 100, "%",
+          { GameUiSettings.controlsOpacity.updateState(it) },
+          { GameUiSettings.controlsOpacity.save() }
+        )
+        Card("Advanced", "Java, language and more") {
+          Button("JAVA") { onOpen(NormalNavKey.Settings.JavaManager) }
+          Button("LANGUAGE & LAUNCHER") { onOpen(NormalNavKey.Settings.Launcher) }
+          Button("GAMEPAD") { onOpen(NormalNavKey.Settings.Gamepad) }
+          Button("GRAPHICS DRIVER") { onOpen(NormalNavKey.Settings.Renderer) }
+          Button("GAME OPTIONS") { onOpen(NormalNavKey.Settings.Game) }
+        }
+      }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        SliderCard(
+          "RAM", "Memory for the game",
+          GameSettings.ramAllocation.state ?: 1024, 256, max, " MB",
+          { GameSettings.ramAllocation.updateState(it) },
+          { GameSettings.ramAllocation.save() }
+        )
+        Toggle("VSync", if (options == null) "Install a version first" else "Off = not locked", vsync) {
+          options?.let { file -> writeOption(file, "enableVsync", it.toString()) }
+          vsync = it
+        }
+        Toggle("Full screen", "Use whole display", RendererSettings.gameFullScreen.state) {
+          RendererSettings.gameFullScreen.save(it)
+        }
+        SliderCard(
+          "Touch sensitivity", "Camera speed",
+          ControlSettings.mouseCaptureSensitivity.state, 25, 300, "%",
+          { ControlSettings.mouseCaptureSensitivity.updateState(it) },
+          { ControlSettings.mouseCaptureSensitivity.save() }
+        )
+        Card("About and credits", "Version and licenses") {
+          Button("OPEN") { onOpen(NormalNavKey.Settings.AboutInfo) }
         }
       }
     }
-    Toggle("Show FPS", "FPS counter on the game screen", GameUiSettings.showFPS.state) {
-      GameUiSettings.showFPS.save(it)
-    }
-    SliderCard(
-      "Touch sensitivity", "Camera swipe speed",
-      ControlSettings.mouseCaptureSensitivity.state, 25, 300, "%",
-      { ControlSettings.mouseCaptureSensitivity.updateState(it) },
-      { ControlSettings.mouseCaptureSensitivity.save() }
-    )
-    Card("Game buttons", "Move and resize the on-screen controls") {
-      Button("EDIT CONTROLS", onEditControls)
-    }
   }
 }
+
+private fun readOption(file: File?, key: String): String? = runCatching {
+  file?.readLines()?.firstOrNull { it.startsWith("$key:") }?.substringAfter(':')
+}.getOrNull()
 
 private class Level(
   val name: String,
@@ -316,7 +367,7 @@ private fun Button(text: String, onClick: () -> Unit) {
       .clip(RoundedCornerShape(8.dp))
       .background(SWhite)
       .clickable(onClick = onClick)
-      .padding(horizontal = 16.dp, vertical = 8.dp)
+      .padding(horizontal = 9.dp, vertical = 7.dp)
   )
 }
 
