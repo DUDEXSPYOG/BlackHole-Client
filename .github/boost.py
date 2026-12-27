@@ -81,20 +81,15 @@ sub(MAIN, "                openFileManager = {\n",
 """)
 sub(MAIN, "    openFileManager: () -> Unit,\n",
     "    toAccountScreen: () -> Unit,\n    openFileManager: () -> Unit,\n")
-sub(MAIN, """                IconButton(
-                    onClick = openFileManager""", """                if (inLauncherScreen) {
-                    BlackholeAccountChip(onClick = toAccountScreen)
-                } else {
-                IconButton(
-                    onClick = openFileManager""")
-sub(MAIN, """                        if (!inSettingsScreen) toSettingsScreen()
-                    },
-                )
-""", """                        if (!inSettingsScreen) toSettingsScreen()
-                    },
-                )
-                }
-""")
+# No folder, multiplayer, download or settings icons on any screen
+with open(BASE + MAIN, encoding="utf-8") as f:
+    text = f.read()
+start = text.index("                IconButton(\n                    onClick = openFileManager")
+last = "                        if (!inSettingsScreen) toSettingsScreen()\n                    },\n                )\n"
+end = text.index(last) + len(last)
+with open(BASE + MAIN, "w", encoding="utf-8") as f:
+    f.write(text[:start] + "                BlackholeAccountChip(onClick = toAccountScreen)\n" + text[end:])
+
 # Settings and account screens
 shutil.copy(".github/BlackholeScreens.kt", BASE + "ui/screens/content/BlackholeScreens.kt")
 
@@ -108,4 +103,19 @@ if "@drawable/ic_launcher_foreground" not in xml:
 with open(splash, "w", encoding="utf-8") as f:
     f.write(xml.replace("@drawable/ic_launcher_foreground", "@drawable/bh_fg"))
 shutil.copy(RES + "drawable-nodpi/bh_fg.png", RES + "drawable/img_launcher.png")
+# The settings screen's one-tap boost reuses the mod downloader
+sub("ui/screens/content/BlackholeMods.kt", "private fun install(", "internal fun install(")
+sub("ui/screens/content/BlackholeHome.kt", '"FPS SETTINGS"', '"BLACKHOLE BOOST"')
+sub("ui/screens/content/BlackholeHome.kt", '"RAM, renderer and resolution scale"', '"One tap FPS setup"')
+# Theme color, mod update button and the other extra features
+shutil.copy(".github/BlackholeExtras.kt", BASE + "ui/screens/content/BlackholeExtras.kt")
+CONTENT = "ui/screens/content/"
+sub(CONTENT + "BlackholeScreens.kt", "private val SWhite = Color(0xFFF4F6FA)",
+    "private val SWhite: Color get() = BlackholeAccent.color")
+sub(CONTENT + "BlackholeScreens.kt", "    BoostCard(version)\n", "    BoostCard(version)\n    AccentCard()\n")
+sub(CONTENT + "BlackholeMods.kt", "private val ModWhite = Color(0xFFF4F6FA)",
+    "private val ModWhite: Color get() = BlackholeAccent.color")
+sub(CONTENT + "BlackholeMods.kt", 'SolidButton("+ ADD MOD") { showAdd = true }',
+    'UpdateModsButton(modsDir, info.minecraftVersion, loader.displayName.lowercase()) { reload++ }\n'
+    '      SolidButton("+ ADD MOD") { showAdd = true }')
 print("boost.py: done")
