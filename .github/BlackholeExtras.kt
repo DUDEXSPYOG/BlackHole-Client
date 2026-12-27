@@ -134,7 +134,6 @@ fun OpeningAnimation() {
     }
     Spacer(Modifier.height(10.dp))
     Text("BLACKHOLE LAUNCHER", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    Text("Unofficial Modified Version", color = XGrey, fontSize = 14.sp)
   }
 }
 
