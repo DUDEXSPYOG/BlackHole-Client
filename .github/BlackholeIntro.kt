@@ -1,8 +1,5 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,9 +43,16 @@ fun BlackholeIntro() {
     var visible by remember { mutableStateOf(!introPlayed) }
     if (!visible) return
 
-    val time = remember { Animatable(0f) }
+    // counted from real frames, so it also plays when animations are off on the phone
+    val time = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
-        time.animateTo(SECONDS, tween((SECONDS * 1000).toInt(), easing = LinearEasing))
+        var last = withFrameNanos { it }
+        while (time.floatValue < SECONDS) {
+            val now = withFrameNanos { it }
+            // a slow first frame must not skip the animation
+            time.floatValue += ((now - last) / 1e9f).coerceAtMost(0.05f)
+            last = now
+        }
         introPlayed = true
         visible = false
     }
@@ -64,13 +68,13 @@ fun BlackholeIntro() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = 1f - part((time.value - 3.05f) / 0.55f) }
+            .graphicsLayer { alpha = 1f - part((time.floatValue - 3.05f) / 0.55f) }
             .background(Color.Black)
             // nothing behind the animation can be touched
             .pointerInput(Unit) { detectTapGestures {} }
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val t = time.value
+            val t = time.floatValue
             val z = ease(t / 2f)
             val fit = max(size.width / wall.width, size.height / wall.height)
             // the black hole inside the wallpaper
@@ -113,7 +117,7 @@ fun BlackholeIntro() {
                 .align(Alignment.CenterEnd)
                 .padding(end = 24.dp)
                 .graphicsLayer {
-                    val a = ease((time.value - 1.2f) / 0.8f)
+                    val a = ease((time.floatValue - 1.2f) / 0.8f)
                     alpha = a
                     translationX = (1f - a) * 90.dp.toPx()
                 },
@@ -129,7 +133,7 @@ fun BlackholeIntro() {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 12.dp)
-                .graphicsLayer { alpha = part((time.value - 0.5f) / 0.6f) }
+                .graphicsLayer { alpha = part((time.floatValue - 0.5f) / 0.6f) }
         )
     }
 }
