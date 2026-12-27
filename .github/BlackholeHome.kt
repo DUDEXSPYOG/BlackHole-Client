@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.Dialog
+import com.movtery.zalithlauncher.setting.GameSettings
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -50,9 +55,7 @@ import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
-import kotlinx.coroutines.delay
 
-private var startupShown = false
 private val Panel = Color(0xFF15161B)
 private val Line = Color(0xFF353842)
 private val Grey = Color(0xFFA4A7B0)
@@ -76,45 +79,34 @@ fun BlackholeHome(
             useClassEquality = true
         )
     }
-    val toVersions: () -> Unit = {
-        backStackViewModel.mainScreen.removeAndNavigateTo(
-            remove = NestedNavKey.VersionSettings::class,
-            screenKey = NormalNavKey.VersionsManager
-        )
-    }
     val toSettings: () -> Unit = {
         backStackViewModel.mainScreen.removeAndNavigateTo(
             removes = backStackViewModel.clearBeforeNavKeys,
             screenKey = backStackViewModel.settingsScreen
         )
     }
-    val toControls: () -> Unit = {
-        backStackViewModel.settingsScreen.navigateTo(NormalNavKey.Settings.ControlManager)
-        toSettings()
-    }
     var page by rememberSaveable { mutableStateOf("HOME") }
     BackHandler(enabled = page != "HOME") { page = "HOME" }
 
     val context = LocalContext.current
     remember { BlackholeAccent.load(context) }
-    var showStartup by remember { mutableStateOf(!startupShown) }
-    LaunchedEffect(Unit) {
-        if (showStartup) {
-            delay(2500)
-            startupShown = true
-            showStartup = false
-        }
+    var picking by remember { mutableStateOf(false) }
+    var showLogs by remember { mutableStateOf(false) }
+    val freeSpace = remember { "%.1f GB free".format(context.filesDir.usableSpace / 1073741824.0) }
+    val toOptions: (NormalNavKey.Settings) -> Unit = {
+        backStackViewModel.settingsScreen.navigateTo(it)
+        toSettings()
     }
-    if (showStartup) {
-        OpeningAnimation()
-        return
-    }
+
+    if (picking) BlackholeVersionDialog { picking = false }
+    BlackholeInstallDialog()
+    if (showLogs) LogDialog(version) { showLogs = false }
 
     Row(modifier = Modifier.fillMaxSize().background(Color(0xFF050507))) {
         Column(modifier = Modifier.width(72.dp).fillMaxHeight().background(Panel)) {
             NavItem("HOME", R.drawable.ic_home_filled, selected = page == "HOME") { page = "HOME" }
             NavItem("MODS", R.drawable.ic_build_filled, selected = page == "MODS") { page = "MODS" }
-            NavItem("CONTROLS", R.drawable.ic_videogame_asset_outlined, onClick = toControls)
+            NavItem("CONTROLS", R.drawable.ic_videogame_asset_outlined, selected = page == "CONTROLS") { page = "CONTROLS" }
             NavItem("SETTINGS", R.drawable.ic_settings_filled, selected = page == "SETTINGS") { page = "SETTINGS" }
             NavItem("ACCOUNTS", R.drawable.ic_group_filled, selected = page == "ACCOUNTS") { page = "ACCOUNTS" }
         }
@@ -124,9 +116,10 @@ fun BlackholeHome(
                 when (page) {
                     "MODS" -> BlackholeMods(
                         version = version,
-                        onSetupVersion = { backStackViewModel.navigateToDownload() }
+                        onSetupVersion = { picking = true }
                     )
-                    "SETTINGS" -> BlackholeSettings(version, onEditControls = toControls, onMore = toSettings)
+                    "SETTINGS" -> BlackholeSettings(version, onOpen = toOptions)
+                    "CONTROLS" -> BlackholeControls()
                     else -> BlackholeAccounts(onManage = toAccounts)
                 }
             }
@@ -139,14 +132,19 @@ fun BlackholeHome(
                     contentScale = ContentScale.Crop
                 )
 
-                Column(modifier = Modifier.padding(start = 20.dp, top = 14.dp)) {
+                // the title sits on the right so it does not cover the black hole
+                Column(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 20.dp, top = 12.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
                     Text("BLACKHOLE CLIENT", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("MOBILE JAVA EDITION", color = Grey, fontSize = 12.sp)
+                    Text("Unofficial Modified Version", color = Grey, fontSize = 10.sp)
                     ProfileBanner()
                 }
 
                 Row(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                    modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     ServersButton { onQuickPlayServer(version, it) }
@@ -163,8 +161,8 @@ fun BlackholeHome(
                     InfoCard(
                         modifier = Modifier.weight(1f),
                         label = "PERFORMANCE",
-                        value = "FPS SETTINGS",
-                        detail = "RAM, renderer and resolution scale",
+                        value = "BLACKHOLE BOOST",
+                        detail = "One tap FPS setup",
                         onClick = { page = "SETTINGS" }
                     )
                     InfoCard(
@@ -172,7 +170,7 @@ fun BlackholeHome(
                         label = "VERSION & ENGINE",
                         value = version?.getVersionName() ?: "NO VERSION",
                         detail = version?.takeIf { it.isValid() }?.getVersionSummary() ?: "Tap to install",
-                        onClick = toVersions
+                        onClick = { picking = true }
                     )
                 }
             }
@@ -186,17 +184,19 @@ fun BlackholeHome(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = if (version == null) "Install a version to start" else "Ready to launch",
-                    color = Grey,
-                    fontSize = 13.sp
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    val ready = if (version == null) "Install a version to start" else "Ready to launch"
+                    Text("$ready  \u2022  Storage: $freeSpace", color = Grey, fontSize = 12.sp, maxLines = 1)
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        BarLink("CUSTOM CONTROLS") { page = "CONTROLS" }
+                        BarLink("LOGS") { showLogs = true }
+                    }
+                }
                 Text(
                     modifier = Modifier
                         .clip(RoundedCornerShape(9.dp))
                         .border(BorderStroke(1.dp, Line), RoundedCornerShape(9.dp))
-                        .clickable(onClick = toVersions)
+                        .clickable { picking = true }
                         .width(180.dp)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     text = (version?.getVersionName() ?: "Versions") + "  \u25BE",
@@ -238,6 +238,48 @@ fun BlackholeAccountChip(onClick: () -> Unit) {
         val current: Account? = account
         if (current != null) PlayerFace(account = current, avatarSize = 22.dp)
         Text(current?.username ?: "Add account", color = Color.White, fontSize = 13.sp)
+        val ram = GameSettings.ramAllocation.state
+        if (ram != null) Text("RAM: $ram MB", color = Grey, fontSize = 10.sp)
+    }
+}
+
+/** Logo and name at the left of the top bar */
+@Composable
+fun BlackholeTitle() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Image(painterResource(R.drawable.bh_fg), null, Modifier.size(30.dp))
+        Text("BLACKHOLE CLIENT", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "MOBILE", color = Grey, fontSize = 9.sp,
+            modifier = Modifier
+                .border(BorderStroke(1.dp, Line), RoundedCornerShape(5.dp))
+                .padding(horizontal = 5.dp, vertical = 1.dp)
+        )
+    }
+}
+
+@Composable
+private fun BarLink(text: String, onClick: () -> Unit) {
+    Text(text, color = Grey, fontSize = 11.sp, modifier = Modifier.clickable(onClick = onClick).padding(vertical = 4.dp))
+}
+
+/** The last lines of the game log of the selected version */
+@Composable
+private fun LogDialog(version: Version?, onClose: () -> Unit) {
+    val text = remember(version) {
+        runCatching { version?.getLatestLog()?.readLines()?.takeLast(120)?.joinToString("\n") }.getOrNull()
+    }
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(Panel)
+                .padding(14.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            BarLink("CLOSE", onClose)
+            Text(text ?: "No log yet. Play the game once.", color = Color.White, fontSize = 9.sp)
+        }
     }
 }
 
@@ -255,6 +297,10 @@ private fun ColumnScope.NavItem(
             .padding(4.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) Color(0xFF24262E) else Color.Transparent)
+            .drawBehind {
+                // white bar at the left of the selected item
+                if (selected) drawRect(Color.White, size = Size(3.dp.toPx(), size.height))
+            }
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
