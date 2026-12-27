@@ -105,17 +105,41 @@ with open(splash, "w", encoding="utf-8") as f:
 shutil.copy(RES + "drawable-nodpi/bh_fg.png", RES + "drawable/img_launcher.png")
 # The settings screen's one-tap boost reuses the mod downloader
 sub("ui/screens/content/BlackholeMods.kt", "private fun install(", "internal fun install(")
-sub("ui/screens/content/BlackholeHome.kt", '"FPS SETTINGS"', '"BLACKHOLE BOOST"')
-sub("ui/screens/content/BlackholeHome.kt", '"RAM, renderer and resolution scale"', '"One tap FPS setup"')
 # Theme color, mod update button and the other extra features
 shutil.copy(".github/BlackholeExtras.kt", BASE + "ui/screens/content/BlackholeExtras.kt")
 CONTENT = "ui/screens/content/"
-sub(CONTENT + "BlackholeScreens.kt", "private val SWhite = Color(0xFFF4F6FA)",
-    "private val SWhite: Color get() = BlackholeAccent.color")
-sub(CONTENT + "BlackholeScreens.kt", "    BoostCard(version)\n", "    BoostCard(version)\n    AccentCard()\n")
 sub(CONTENT + "BlackholeMods.kt", "private val ModWhite = Color(0xFFF4F6FA)",
     "private val ModWhite: Color get() = BlackholeAccent.color")
 sub(CONTENT + "BlackholeMods.kt", 'SolidButton("+ ADD MOD") { showAdd = true }',
     'UpdateModsButton(modsDir, info.minecraftVersion, loader.displayName.lowercase()) { reload++ }\n'
     '      SolidButton("+ ADD MOD") { showAdd = true }')
+# Version picker and controls page
+for name in ("BlackholeVersions.kt", "BlackholeControls.kt"):
+    shutil.copy(".github/" + name, BASE + CONTENT + name)
+
+# Logo and name in the top bar
+import re, os
+with open(BASE + MAIN, encoding="utf-8") as f:
+    text = f.read()
+text, n = re.subn(r'Text\(\s*text = "BLACKHOLE LAUNCHER",.*?maxLines = maxLines\s*\)', "BlackholeTitle()", text, flags=re.S)
+if n != 1:
+    raise SystemExit("boost.py: title not found")
+text = text.replace("import com.movtery.zalithlauncher.ui.screens.content.BlackholeHome\n",
+    "import com.movtery.zalithlauncher.ui.screens.content.BlackholeHome\n"
+    "import com.movtery.zalithlauncher.ui.screens.content.BlackholeTitle\n")
+with open(BASE + MAIN, "w", encoding="utf-8") as f:
+    f.write(text)
+
+# The old side menu of the launcher settings is gone; Blackhole Settings opens each page
+with open(BASE + CONTENT + "SettingsScreen.kt", encoding="utf-8") as f:
+    text = f.read()
+a = text.index("            TabMenu(\n                modifier")
+b = text.index("            NavigationUI(\n                key = key")
+with open(BASE + CONTENT + "SettingsScreen.kt", "w", encoding="utf-8") as f:
+    f.write(text[:a] + text[b:])
+
+# Your own wallpaper, if .github/bh_wall.jpg was uploaded
+if os.path.exists(".github/bh_wall.jpg"):
+    os.remove(RES + "drawable-nodpi/bh_home.png")
+    shutil.copy(".github/bh_wall.jpg", RES + "drawable-nodpi/bh_home.jpg")
 print("boost.py: done")
