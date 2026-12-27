@@ -13,10 +13,6 @@ def sub(path, old, new):
         f.write(text.replace(old, new, 1))
 
 
-# Top bar shows only the name. The "Unofficial Modified Version" notice that the
-# licence requires is on the startup screen in BlackholeHome.kt.
-sub("ui/screens/main/MainScreen.kt", r"  \u2022  Unofficial Modified Version", "")
-
 # G1GC flags on every launch. User-set collector flags are removed first,
 # because Java refuses to start with two garbage collectors.
 # -Dfml.ignoreInvalidMinecraftCertificates=true is already set by the launcher.
@@ -121,7 +117,7 @@ for name in ("BlackholeVersions.kt", "BlackholeControls.kt"):
 import re, os
 with open(BASE + MAIN, encoding="utf-8") as f:
     text = f.read()
-text, n = re.subn(r'Text\(\s*text = "BLACKHOLE LAUNCHER",.*?maxLines = maxLines\s*\)', "BlackholeTitle()", text, flags=re.S)
+text, n = re.subn(r'Text\(\s*text = "BLACKHOLE LAUNCHER[^"]*",.*?maxLines = maxLines\s*\)', "BlackholeTitle()", text, flags=re.S)
 if n != 1:
     raise SystemExit("boost.py: title not found")
 text = text.replace("import com.movtery.zalithlauncher.ui.screens.content.BlackholeHome\n",
@@ -142,4 +138,59 @@ with open(BASE + CONTENT + "SettingsScreen.kt", "w", encoding="utf-8") as f:
 if os.path.exists(".github/bh_wall.jpg"):
     os.remove(RES + "drawable-nodpi/bh_home.png")
     shutil.copy(".github/bh_wall.jpg", RES + "drawable-nodpi/bh_home.jpg")
+# Opening animation, new account list, version popup and in-game menu
+for name in ("BlackholeIntro.kt", "BlackholePages.kt"):
+    shutil.copy(".github/" + name, BASE + CONTENT + name)
+shutil.copy(".github/BlackholeGameMenu.kt", BASE + "ui/screens/game/elements/BlackholeGameMenu.kt")
+
+ACTIVITY = "ui/activities/MainActivity.kt"
+sub(ACTIVITY, "                    //\u8282\u65e5\u5f69\u86cb\u6548\u679c\u5c42\n",
+    "                    com.movtery.zalithlauncher.ui.screens.content.BlackholeIntro()\n\n"
+    "                    //\u8282\u65e5\u5f69\u86cb\u6548\u679c\u5c42\n")
+
+sub(CONTENT + "BlackholeHome.kt", "BlackholeVersionDialog { picking = false }",
+    "BlackholeVersionDialog({ picking = false; navigateToVersions(it) }) { picking = false }")
+
+with open(BASE + MAIN, encoding="utf-8") as f:
+    text = f.read()
+text, n = re.subn(r"VersionsManageScreen\(\n\s*backScreenViewModel.*?submitError = submitError\s*\)",
+    "com.movtery.zalithlauncher.ui.screens.content.BlackholeVersionsScreen(\n"
+    "                        onSettings = navigateToVersions,\n"
+    "                        onClose = { onBack(backStack) }\n"
+    "                    )", text, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("boost.py: version screen not found")
+with open(BASE + MAIN, "w", encoding="utf-8") as f:
+    f.write(text)
+
+sub(CONTENT + "AccountManageScreen.kt",
+    "    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {\n        val wide",
+    """    LaunchedEffect(contentKey) { key.currentKey = contentKey }
+    val blackholeContext = androidx.compose.ui.platform.LocalContext.current
+    if (!wardrobeMode) BlackholeAccountList(
+        accounts = profileUiState.accounts,
+        current = profileUiState.currentAccount,
+        onAdd = { actions.onIntent(AccountManageIntent.UpdateLoginMenuOp(LoginMenuOperation.Login)) },
+        onSkin = { account ->
+            wardrobeViewModel.openWardrobe(account)
+            key.backStack.navigateTo(NormalNavKey.AccountManager.Wardrobe(account.uniqueUUID))
+        },
+        onRefresh = { actions.onIntent(AccountManageIntent.RefreshAccount(it)) },
+        onCopyUuid = { copyText(COPY_LABEL_ACCOUNT_UUID, it.profileId, blackholeContext, true) },
+        onDelete = { actions.onIntent(AccountManageIntent.UpdateAccountOp(AccountOperation.Delete(it))) }
+    ) else BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val wide""")
+
+GAME = "ui/screens/game/GameScreen.kt"
+sub(GAME, "        GameMenuSubscreen(\n", "        com.movtery.zalithlauncher.ui.screens.game.elements.BlackholeGameMenu(\n")
+
+BALL = "ui/screens/game/elements/GameBall.kt"
+with open(BASE + BALL, encoding="utf-8") as f:
+    text = f.read()
+text, n = re.subn(r"Crossfade\(opened\) \{ state ->.*?contentDescription = null\s*\)\s*\}",
+    "BlackholeLogo(Modifier.size(28.dp))", text, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("boost.py: menu button not found")
+with open(BASE + BALL, "w", encoding="utf-8") as f:
+    f.write(text)
 print("boost.py: done")
