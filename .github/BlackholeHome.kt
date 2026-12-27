@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,6 +95,8 @@ fun BlackholeHome(
     var page by rememberSaveable { mutableStateOf("HOME") }
     BackHandler(enabled = page != "HOME") { page = "HOME" }
 
+    val context = LocalContext.current
+    remember { BlackholeAccent.load(context) }
     var showStartup by remember { mutableStateOf(!startupShown) }
     LaunchedEffect(Unit) {
         if (showStartup) {
@@ -103,19 +106,7 @@ fun BlackholeHome(
         }
     }
     if (showStartup) {
-        Column(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                modifier = Modifier.size(140.dp),
-                painter = painterResource(R.drawable.bh_fg),
-                contentDescription = null
-            )
-            Text("BLACKHOLE LAUNCHER", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("Unofficial Modified Version", color = Grey, fontSize = 14.sp)
-        }
+        OpeningAnimation()
         return
     }
 
@@ -151,6 +142,15 @@ fun BlackholeHome(
                 Column(modifier = Modifier.padding(start = 20.dp, top = 14.dp)) {
                     Text("BLACKHOLE CLIENT", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("MOBILE JAVA EDITION", color = Grey, fontSize = 12.sp)
+                    ProfileBanner()
+                }
+
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ServersButton { onQuickPlayServer(version, it) }
+                    CrashHelper(version)
                 }
 
                 Row(
@@ -210,7 +210,7 @@ fun BlackholeHome(
                         .width(150.dp)
                         .height(46.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFF4F6FA))
+                        .background(BlackholeAccent.color)
                         .clickable { onLaunchGame(null) },
                     contentAlignment = Alignment.Center
                 ) {
@@ -263,7 +263,7 @@ private fun ColumnScope.NavItem(
             modifier = Modifier.size(22.dp),
             painter = painterResource(icon),
             contentDescription = label,
-            tint = if (selected) Color.White else Grey
+            tint = if (selected) BlackholeAccent.color else Grey
         )
         Text(label, color = if (selected) Color.White else Grey, fontSize = 9.sp, maxLines = 1)
     }
