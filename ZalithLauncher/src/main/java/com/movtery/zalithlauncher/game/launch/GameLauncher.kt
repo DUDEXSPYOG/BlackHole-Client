@@ -1,19 +1,10 @@
 /*
- * Zalith Launcher 2
- * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ * BlackHole-Client (FPS Optimized Edition)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
  */
 
 package com.movtery.zalithlauncher.game.launch
@@ -96,7 +87,6 @@ class GameLauncher(
 
     private val version = config.version
     private val usingAccount = if (version.offlineAccountLogin) {
-        //使用临时离线账号启动游戏
         config.account.copy(
             accountType = AccountType.Local
         )
@@ -104,9 +94,6 @@ class GameLauncher(
         config.account
     }
 
-    /**
-     * 初始化渲染器设置、自定义配置
-     */
     suspend fun initRendererConfig() {
         if (!Renderers.isCurrentRendererValid()) {
             val renderer = Renderers.setCurrentRenderer(version.getRenderer())
@@ -127,7 +114,6 @@ class GameLauncher(
     override suspend fun launch(screenSize: IntSize): Int {
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
         val clientJar = manifest.inheritsFrom?.let { inheritsFrom ->
-            //FIXME: 依赖的是一个原版ID的版本，但这个版本可能是用户自行安装的，只是版本名称与ID一致，不保证客户端真的是对应版本
             version.getInheritedClientJar(inheritsFrom)
         } ?: version.getClientJar()
 
@@ -142,7 +128,6 @@ class GameLauncher(
             .setInheriting()
             .build()
 
-        //jna
         jnaDir = findJnaLibraryVersion(gameManifest)?.let { jnaVersion ->
             val abi = Architecture.archAsStringAndroid(Architecture.getDeviceArchitecture())
             val nativeVersion = resolveJnaNativeVersion(jnaVersion)
@@ -179,17 +164,19 @@ class GameLauncher(
 
     override fun MutableMap<String, String>.putJavaArgs() {
         val versionInfo = version.getVersionInfo()
-        //Fix Forge 1.7.2
         val is172 = (versionInfo?.minecraftVersion ?: "0.0").isEqualTo("1.7.2")
         if (is172 && versionInfo?.hasLoader(ModLoader.FORGE) == true) {
             Logger.debug(TAG, "Is Forge 1.7.2, use the patched sorting method.")
             put("sort.patch", "true")
         }
 
-        //Jna
+        put("java.awt.headless", "false")
+        put("sun.java2d.opengl", "false")
+        put("prism.order", "sw")
+
         jnaDir?.let { dir ->
             val dirPath = dir.absolutePath
-            put("jna.boot.library.path", dirPath) //覆盖父类添加的jna路径
+            put("jna.boot.library.path", dirPath)
         }
     }
 
@@ -210,6 +197,11 @@ class GameLauncher(
         envMap["DRIVER_GPU"] = driver.gpu.id
         envMap["POJAV_ZINK_PREFER_SYSTEM_DRIVER"] = if (version.isZinkPreferSystemDriverEnabled()) "1" else "0"
 
+        // BlackHole-Client FPS Boost: Big CPU core priority & persistent shader cache
+        envMap["POJAV_BIG_CORE_AFFINITY"] = "1"
+        envMap["MESA_GLSL_CACHE_DISABLE"] = "false"
+        envMap["MESA_GLSL_CACHE_MAX_SIZE"] = "256M"
+
         checkAndUsedJSPH(envMap, runtime)
         version.getVersionInfo()?.loaderInfos?.forEach { info ->
             info.getLoaderEnvKey()?.let { loaderKey ->
@@ -221,8 +213,6 @@ class GameLauncher(
         }
         envMap["ZALITH_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
 
-        //lwjgl3ify 实例：注入 XDG 数据目录兜底，避免其向不存在的 ~/.local/share
-        //写桌面快捷方式时抛出异常杀死 RFB 主线程，导致游戏静默退出
         if (File(version.getGameDir(), "config/lwjgl3ify.cfg").isFile()) {
             val xdgDataHome = File(version.getGameDir(), ".local/share")
             if (!xdgDataHome.isDirectory) xdgDataHome.mkdirs()
@@ -235,7 +225,6 @@ class GameLauncher(
         super.dlopenEngine()
         appendTitle("DLOPEN Renderer")
 
-        //声音引擎加载后，dlopen渲染器的库
         RendererPluginManager.selectedRendererPlugin?.let { renderer ->
             val libs by renderer.getDlopenLibrary()
             libs.forEach { libPath ->
@@ -250,7 +239,33 @@ class GameLauncher(
     }
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
-        super.progressFinalUserArgs(args, version.getRamAllocation(activity))
+        // Cap max allocation safely on 3GB/4GB RAM devices to prevent Android OOM kills
+        val safeRam = ramAllocation.coerceAtMost(2200)
+        super.progressFinalUserArgs(args, safeRam)
+
+        // BlackHole-Client FPS Boost: Low-latency G1GC & JIT optimizations for Snapdragon 665
+        val hasCustomGc = args.any { it.startsWith("-XX:+Use") && it.endsWith("GC") }
+        if (!hasCustomGc) {
+            args.add("-XX:+UseG1GC")
+            args.add("-XX:+ParallelRefProcEnabled")
+            args.add("-XX:MaxGCPauseMillis=25")
+            args.add("-XX:+UnlockExperimentalVMOptions")
+            args.add("-XX:+DisableExplicitGC")
+            args.add("-XX:+AlwaysPreTouch")
+            args.add("-XX:G1NewSizePercent=20")
+            args.add("-XX:G1MaxNewSizePercent=35")
+            args.add("-XX:G1HeapRegionSize=8M")
+            args.add("-XX:G1ReservePercent=15")
+            args.add("-XX:G1HeapWastePercent=5")
+            args.add("-XX:G1MixedGCCountTarget=4")
+            args.add("-XX:InitiatingHeapOccupancyPercent=20")
+            args.add("-XX:SurvivorRatio=32")
+            args.add("-XX:+PerfDisableSharedMem")
+            args.add("-XX:MaxTenuringThreshold=1")
+            args.add("-XX:ReservedCodeCacheSize=128M")
+            args.add("-XX:+TieredCompilation")
+        }
+
         if (Renderers.isCurrentRendererValid()) {
             args.add("-Dorg.lwjgl.opengl.libname=${getGameRendererLibrary(version, configuredRenderer)}")
         }
@@ -277,12 +292,10 @@ class GameLauncher(
                 !versionInfo.minecraftVersion.isLowerVer("26.2") &&
                 version.getGraphicsApi() != GraphicsApi.OPENGL
             ) {
-                // Vulkan 与 FML 早期窗口的交接尚不兼容
                 disableFmlEarlyWindow(gameDirPath)
             }
         }
 
-        //初始化运行环境
         this.runtime = runtime
         val launchArgs = LaunchArgs(
             runtimeLibraryPath = getRuntimeLibraryPath(),
@@ -336,7 +349,7 @@ class GameLauncher(
         version.getVersionInfo()?.let { info -> mcInfo = info.getInfoString() }
         val renderer = Renderers.getCurrentRenderer()
 
-        appendTitle("Launch Minecraft")
+        appendTitle("Launch Minecraft (BlackHole-Client FPS Mode)")
         appendInfo("Launcher version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         appendInfo("Architecture: ${Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE)}")
         appendInfo("Device model: ${Build.MANUFACTURER}, ${Build.MODEL}")
@@ -353,17 +366,11 @@ class GameLauncher(
         appendInfo("Account: ${usingAccount.username} (${usingAccount.accountType?.tag})")
     }
 
-    /**
-     * 获取Java运行环境名称，
-     * 如果版本独立设置了有效的运行环境，则直接选定它；
-     * 如果版本未设置或环境失效，则根据全局设置、内置环境或自动选择
-     */
     private fun getRuntime(): String {
         val versionRuntime = version.getJavaRuntime()
         var runtime = versionRuntime.ifEmpty { GameSettings.javaRuntime.getValue() }
 
         if (!RuntimesManager.isRuntimeExists(runtime)) {
-            // 全局或版本设置中的环境不存在、已损坏时，回退到内置 Internal-8，并沿用下面的自动选择逻辑
             runtime = Jre.JRE_8.jreName
         } else if (versionRuntime.isNotEmpty()) {
             return runtime
@@ -372,9 +379,8 @@ class GameLauncher(
         val pickedRuntime = RuntimesManager.forceReload(runtime)
         if (GameSettings.autoPickJavaRuntime.getValue()) {
             val loaderInfo = version.getVersionInfo()?.primaryLoader
-            //开启了自动选择，根据游戏需求的版本做选择
             val targetJavaVersion = when (loaderInfo?.loader) {
-                ModLoader.BABRIC -> 17 //Babric 推荐使用 17
+                ModLoader.BABRIC -> 17
                 else -> gameManifest.javaVersion?.majorVersion ?: 8
             }
             if (pickedRuntime.javaVersion == 0 || pickedRuntime.javaVersion < targetJavaVersion) {
@@ -391,10 +397,6 @@ class GameLauncher(
         return runtime
     }
 
-    /**
-     * 禁用Forge的启动屏幕
-     * [Modified from PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher/blob/a6f3fc0/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Tools.java#L372-L391)
-     */
     private fun disableSplash(dir: File) {
         File(dir, "config").let { configDir ->
             if (configDir.ensureDirectorySilently()) {
@@ -418,9 +420,6 @@ class GameLauncher(
         }
     }
 
-    /**
-     * 在可能使用 Vulkan 后端时关闭 FML 的早期加载窗口
-     */
     private fun disableFmlEarlyWindow(dir: File) {
         File(dir, "config").let { configDir ->
             if (configDir.ensureDirectorySilently()) {
@@ -439,10 +438,8 @@ class GameLauncher(
                             lines.joinToString(separator = "\n", prefix = "$disabledLine\n", postfix = "\n")
                         )
                     } else {
-                        // 值可能带引号或行尾注释，取值前先截断
                         val value = keyLine.substringAfter('=').substringBefore('#').trim().trim('"', '\'')
                         if (value.equals("true", ignoreCase = true)) {
-                            // 仅改写该行的值，行内其余内容保留
                             val fixedLine = keyLine.replaceFirst(Regex("true", RegexOption.IGNORE_CASE), "false")
                             fmlToml.writeText(
                                 lines.joinToString(separator = "\n", postfix = "\n") { line ->
@@ -462,7 +459,7 @@ class GameLauncher(
 }
 
 private fun checkAndUsedJSPH(envMap: MutableMap<String, String>, runtime: Runtime) {
-    if (runtime.javaVersion < 11) return //onUseJSPH
+    if (runtime.javaVersion < 11) return
     val dir = File(PathManager.DIR_NATIVE_LIB).takeIf { it.isDirectory } ?: return
     val jsphHome = if (runtime.javaVersion == 17) "libjsph17" else "libjsph21"
     dir.listFiles { _, name -> name.startsWith(jsphHome) }?.takeIf { it.isNotEmpty() }?.let {
@@ -479,12 +476,13 @@ private fun setRendererEnv(
     val renderer = Renderers.getCurrentRenderer()
     val rendererId = renderer.getRendererId()
 
-    // SDL 环境变量
     envMap["SDL_OPENGL_LIBRARY"] = renderer.getRendererLibrary()
 
-    if (rendererId.startsWith("opengles2")) {
-        envMap["LIBGL_ES"] = "2"
-        envMap["LIBGL_MIPMAP"] = "3"
+    // BlackHole-Client FPS Boost: Reduce GL4ES draw calls & disable heavy mipmapping on Adreno 610
+    if (rendererId.startsWith("opengles2") || rendererId.startsWith("opengles3")) {
+        envMap["LIBGL_ES"] = if (rendererId.startsWith("opengles3")) "3" else "2"
+        envMap["LIBGL_MIPMAP"] = "0"
+        envMap["LIBGL_BATCH"] = "1"
         envMap["LIBGL_NOERROR"] = "1"
         envMap["LIBGL_NOINTOVLHACK"] = "1"
         envMap["LIBGL_NORMALIZE"] = "1"
@@ -502,10 +500,8 @@ private fun setRendererEnv(
         envMap["POJAVEXEC_EGL"] = eglName
 
         val eglPath = if (eglName.startsWith("/")) {
-            // 路径不存在时不设置，交给 SDL 按自身默认解析
             eglName
         } else {
-            // eglName 已是绝对路径时直接使用，仅裸名拼接库目录
             val nativeLibPath = if (renderer is Plugin) {
                 renderer.getNativeLibPath()
             } else {
@@ -536,7 +532,6 @@ private fun setRendererEnv(
     if (RendererPluginManager.selectedRendererPlugin != null) return
 
     if (renderer.mesaBased) {
-        // Mesa 系渲染器的 OSMesa 桥依据该变量定位 Mesa 库
         envMap["LIB_MESA_NAME"] = getRendererLibrary() ?: "null"
         envMap["MESA_GLSL_CACHE_DIR"] = PathManager.DIR_CACHE.absolutePath
     }
@@ -555,13 +550,10 @@ private fun setRendererEnv(
         Logger.info(TAG, "GLES version detected: $glesMajor")
 
         envMap["LIBGL_ES"] = if (glesMajor < 3) {
-            //fallback to 2 since it's the minimum for the entire app
             "2"
         } else if (rendererId.startsWith("opengles")) {
             rendererId.replace("opengles", "").replace("_5", "")
         } else {
-            // TODO if can: other backends such as Vulkan.
-            // Sure, they should provide GLES 3 support.
             "3"
         }
     }
@@ -582,13 +574,9 @@ private fun getGameRendererLibrary(version: Version, configuredRenderer: Rendere
     }
 }
 
-/**
- * [Modified from PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher/blob/98947f2/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java#L505-L516)
- */
 private fun hasExtension(extensions: String, name: String): Boolean {
     var start = extensions.indexOf(name)
     while (start >= 0) {
-        // check that we didn't find a prefix of a longer extension name
         val end = start + name.length
         if (end == extensions.length || extensions[end] == ' ') {
             return true
@@ -610,13 +598,11 @@ private fun getDetectedVersion(): Int {
         try {
             val checkES3: Boolean = hasExtension(egl.eglQueryString(display, EGL10.EGL_EXTENSIONS), "EGL_KHR_create_context")
             if (egl.eglGetConfigs(display, null, 0, numConfigs)) {
-                val configs = arrayOfNulls<EGLConfig>(
-                    numConfigs[0]
-                )
+                val configs = arrayOfNulls<EGLConfig>(numConfigs[0])
                 if (egl.eglGetConfigs(display, configs, numConfigs[0], numConfigs)) {
                     var highestEsVersion = 0
                     val value = IntArray(1)
-                    for (i in 0..<numConfigs[0]) {
+                    for (i in 0 until numConfigs[0]) {
                         if (egl.eglGetConfigAttrib(
                                 display, configs[i],
                                 EGL10.EGL_RENDERABLE_TYPE, value
@@ -630,27 +616,19 @@ private fun getDetectedVersion(): Int {
                                 if (highestEsVersion < 1) highestEsVersion = 1
                             }
                         } else {
-                            Logger.warning(TAG,
-                                ("Getting config attribute with "
-                                        + "EGL10#eglGetConfigAttrib failed "
-                                        + "(" + i + "/" + numConfigs[0] + "): "
-                                        + egl.eglGetError())
+                            Logger.warning(
+                                TAG,
+                                "Getting config attribute with EGL10#eglGetConfigAttrib failed ($i/${numConfigs[0]}): ${egl.eglGetError()}"
                             )
                         }
                     }
                     return highestEsVersion
                 } else {
-                    Logger.error(TAG,
-                        "Getting configs with EGL10#eglGetConfigs failed: "
-                                + egl.eglGetError()
-                    )
+                    Logger.error(TAG, "Getting configs with EGL10#eglGetConfigs failed: ${egl.eglGetError()}")
                     return -1
                 }
             } else {
-                Logger.error(TAG,
-                    "Getting number of configs with EGL10#eglGetConfigs failed: "
-                            + egl.eglGetError()
-                )
+                Logger.error(TAG, "Getting number of configs with EGL10#eglGetConfigs failed: ${egl.eglGetError()}")
                 return -2
             }
         } finally {
