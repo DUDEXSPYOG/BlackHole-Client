@@ -1,0 +1,8 @@
+[{
+  "modid": "blackholeclient",
+  "name": "Blackhole Client",
+  "description": "Blackhole Client title and pause menus",
+  "version": "1.5.0",
+  "mcversion": "1.8.9",
+  "authorList": ["DUDEXSPYOG"]
+}]
